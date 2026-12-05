@@ -350,8 +350,15 @@ class AdminHandler(BaseHTTPRequestHandler):
             write_secret("ha_token", token)
             if not read_secret("api_token"):
                 write_secret("api_token", secrets.token_urlsafe(32))
-            with WS.state_lock:
-                WS.auth_state = "pending"
+            # Force a reconnect so the saved token is re-tested and the
+            # connection state is re-evaluated by the ws loop. (Previously
+            # this reset auth_state to "pending" in place, which stuck
+            # forever when the connection was already live.)
+            try:
+                if WS.sock:
+                    WS.sock.close()
+            except OSError:
+                pass
         self._html(200, SETUP_HTML.replace("__MSG__", "Saved. Checking the connection, reload this page in a few seconds."))
 
 def setup_complete():
