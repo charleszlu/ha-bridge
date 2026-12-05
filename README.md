@@ -54,9 +54,10 @@ As a service in the Portainer infra stack on Gaia:
 ```yaml
   ha-bridge:
     image: charleszlu/ha-bridge:latest
-    container_name: app-ha-bridge
-    restart: unless-stopped
+    container_name: infra-ha-bridge
+    restart: always
     environment:
+      TZ: Australia/Sydney
       HA_HOST: "${HA_HOST}"
       HA_PORT: "${HA_PORT:-80}"
       API_BIND: "0.0.0.0"
@@ -65,15 +66,25 @@ As a service in the Portainer infra stack on Gaia:
       - "8766:8766"
       - "8767:8767"
     volumes:
-      - ha-bridge-data:/app/data
+      - ha_bridge_data:/app/data
+    networks:
+      - common
 ```
 
-with a top-level volume:
+with top-level declarations (volumes are created outside the stack and
+referenced as external, with underscore names):
 
 ```yaml
 volumes:
-  ha-bridge-data:
+  ha_bridge_data:
+    external: true
+
+networks:
+  common:
+    external: true
 ```
+
+Create the volume once with `docker volume create ha_bridge_data`.
 
 Port 8766 is the API. Port 8767 is the setup page; it serves nothing once
 setup is complete. Environment variables: `HA_HOST` and `HA_PORT` (Home
